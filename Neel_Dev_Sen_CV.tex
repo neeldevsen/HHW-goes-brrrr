@@ -1,0 +1,239 @@
+%-------------------------
+% Resume in Latex
+% Author : Jake Gutierrez
+% Based off of: https://github.com/sb2nov/resume
+% License : MIT
+%-------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[margin=0.6in]{geometry}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\input{glyphtounicode}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+	\vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure generated PDF is machine readable / ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+
+\newcommand{\resumeItem}[1]{
+	\item\small{
+		{#1 \vspace{-2pt}}
+	}
+}
+
+\newcommand{\resumeAward}[3]{
+	\item
+	\begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+		\small #1 \hspace{4pt} $|$ \hspace{4pt} #2 & \small #3
+	\end{tabular*}\vspace{-5pt}
+}
+
+\newcommand{\resumeSubheading}[4]{
+	\vspace{-2pt}\item
+	\begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+		\textbf{#1} & #2 \\
+		\textit{\small#3} & \textit{\small #4} \\
+	\end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+	\item
+	\begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+		\textit{\small#1} & \textit{\small #2} \\
+	\end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+	\item
+	\begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+		\small#1 & #2 \\
+	\end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeEducationDetail}[1]{
+	\item[]
+	\hspace{0.15in}
+	\begin{minipage}{0.92\textwidth}
+		\small #1
+	\end{minipage}
+	\vspace{-3pt}
+}
+
+\newcommand{\resumeSubHeadingListStart}{
+	\begin{itemize}[leftmargin=0.15in, label={}]
+	}
+	
+	\newcommand{\resumeSubHeadingListEnd}{
+	\end{itemize}
+}
+
+\newcommand{\resumeItemListStart}{
+	\begin{itemize}
+	}
+	
+	\newcommand{\resumeItemListEnd}{
+	\end{itemize}\vspace{-5pt}
+}
+
+\newcommand{\resumeEducationSeparator}{
+	\item[]
+	\vspace{-2pt}
+	\noindent\rule{0.97\textwidth}{0.4pt}
+	\vspace{-4pt}
+}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%
+%-------------------------------------------
+
+\begin{document}
+	
+	%----------HEADING----------
+	
+	\begin{center}
+		\textbf{\Huge \scshape{Neel Dev Sen}} \\ \vspace{1pt}
+		\small
+		+44 7365 946141 $|$
+		\href{mailto:neel.sen@student.manchester.ac.uk}{\underline{neel.sen@student.manchester.ac.uk}} $|$
+		\href{https://www.linkedin.com/in/neel-dev-s-6b63b730b/}{\underline{LinkedIn}} $|$
+		\href{https://github.com/neeldevsen}{\underline{GitHub}}
+	\end{center}
+	
+	%-----------EDUCATION-----------
+	
+	\section{Education}
+	\resumeSubHeadingListStart
+	
+	\resumeSubheading
+	{The University of Manchester}{Manchester, England}
+	{BSc (Hons) Computer Science and Mathematics (Expected 1:1)}
+	{Sep. 2026 -- Jun. 2029}
+	
+	\resumeEducationSeparator
+	
+	\resumeSubheading
+	{Zurich International School (ZIS)}{Zürich, Switzerland}
+	{IB Diploma -- 41/45 (777 HL)}
+	{Jun. 2026}
+	
+	\resumeEducationDetail{
+		\textbf{Test Scores:} Mathematics AA HL: 7/7 (96 \% external), Physics HL: 7/7 (85\%),
+		Economics HL: 7/7 (83\%), AP Calculus BC: 5/5, Johns Hopkins CTY: Multivariable Calculus: 96\%, 6.2/9.0 TMUA 
+	}
+	
+	\resumeEducationDetail{
+		\textbf{Competitions and Awards:} \textbf{School}: ISMTF Junior Competition: 6th/199,
+		Internal Math League: 1st/100+, SYNT: 1st,  Mathematics Curriculum Area Award,
+		Next Generation Scientist Award. \textbf{University}: Market Making Games (University of Manchester Qualifiers):  4th/27 (Joint 3rd on points) 
+	}
+	
+	
+	\resumeSubHeadingListEnd
+	
+		%-----------EXPERIENCE-----------
+	
+	\section{Experience}
+	\resumeSubHeadingListStart
+	
+
+	\resumeSubheading
+	{Actuarial and Underwriting Intern}{June 2025 -- July 2025}
+	{Arch Reinsurance (Europe)}{Zürich, Switzerland}
+	
+	\resumeItemListStart
+	\resumeItem{Gathered Spanish MTPL claim data from premium and loss data and cleaned it using Microsoft Excel and Python Pandas}
+	\resumeItem{Processed the data using NumPy and SciPy as well as gathering infaltion data from IMF and World Bank APIs in order to predict how each index related to the incurred cost changes }
+	\resumeItem{Trained a machine learning model used Scikit-Learn on the cumulative costs and inflation data to create a prototpye of a super-imposed inflation index that could be used that to price 2026 MTPL contracts}
+	\resumeItemListEnd
+
+		\resumeSubheading
+	{Juror for the International Young Naturalists' Tournament}{August 2026}
+	{Georgian National University SEU}{Tbilisi, Georgia}
+	
+	\resumeItemListStart
+	\resumeItem{Coached 6 students for the Swiss National Team, assisting them with developing theories, conducting experiments within Chemistry, Physics and a bit of Geometry}
+	\resumeItem{Juror for the 4th round, Semi Finals and the Finals, giving scores and questions evaluating 36 student's performance in this competition}
+	\resumeItem{Critically evaluated students' (ages 14--16) presentations in Physics, Chemistry, Biology and Psychology}
+	\resumeItemListEnd
+		
+	\resumeSubHeadingListEnd
+	
+	
+	
+	%-----------PROJECTS-----------
+	
+	\section{Projects}
+	\resumeSubHeadingListStart
+	
+	\resumeProjectHeading
+	{\href{https://github.com/neeldevsen/pricing-engines}{\textbf{\underline{Pricing Engines}}} $|$ \emph{C++, Python, NumPy, SciPy, Git, Stochastic Simulation, CUDA}}
+	{Jun. 2026 -- Dec. 2026}
+	
+	\resumeItemListStart
+	\resumeItem{This project was inspired by my \href{https://sites.google.com/d/1sk_czJVia8mokRpgIU690mn3ZF7KDrMa/p/12I4IudNaWUSpg5DFEsIcQOEPoo4BnG5Z/edit}{\underline{Mathematics Extended Essay}} on the rate of convergence of a stochastic simulation to an analytic value, with the application of European option pricing}
+	\resumeItem{Created a total of 38 C++ implementations, using different numerical methods and models to price European, American and exotic Options}
+	\resumeItem{Priced options using Black-Scholes, Monte Carlo Simulations, Binomial and Trinomial Trees, Finite Difference Methods from first principles, and created convergence tests to explore which method converged the fastest}
+	\resumeItem{Developed Monte Carlo Simulations for Heston's Model and  Jump Diffusion Model and a tool to calibrate their parameters}
+	\resumeItem{Implemented the Hybrid Heston-Hull-White using Cholesky decomposition of correlation parameters and antithetic variates}
+	\resumeItem{Priced American Options using Tree methods and Exotic Options like Barrier, Asian and Digital options}
+	\resumeItem{Finally incorporated multithreading and GPU parallelisaton using CUDA for Monte Carlo Simulations in this \href{https://github.com/neeldevsen/speedy-carlo}{\underline{repository}} and achieved a \textbf{9.4x} speedup using multithreading and \textbf{29.4x} using CUDA.}
+	\resumeItemListEnd
+	
+
+	
+	\resumeSubHeadingListEnd
+	
+	
+
+	
+	
+	
+	
+	
+	%-----------PROGRAMMING SKILLS-----------
+	
+	\section{Technical Skills}
+	
+	\begin{itemize}[leftmargin=0.15in, label={}]
+		\small{\item{
+				\textbf{Programming Languages}{: Python, SQL, C++,  Julia} \\
+				\textbf{Libraries}{: Pandas, NumPy, SciPy, Matplotlib, Scikit-Learn, statsmodels, yfinance} \\
+				\textbf{Tools and Technologies}{: Microsoft Excel, LaTeX, Linux (Fedora/RHEL), Git, VS Code, CUDA,  PostgreSQL}
+		}}
+	\end{itemize}
+	
+\end{document}

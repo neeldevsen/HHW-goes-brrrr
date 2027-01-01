@@ -1,0 +1,185 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{needspace}
+\usepackage{placeins}
+\usetikzlibrary{arrows.meta}
+\numberwithin{equation}{section}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{caption}
+\usepackage{listings}
+\captionsetup[listing]{
+	skip=4pt
+}
+\usepackage{fancyhdr}
+\usepackage{eso-pic}
+\pagestyle{fancy}
+\fancyhf{}
+
+\fancyhead[L]{\nouppercase{\rightmark}}
+\fancyhead[R]{\thepage}
+
+\renewcommand{\subsectionmark}[1]{%
+	\markright{\thesubsection\quad #1}
+}
+
+\title{
+	\textbf{Outperforming QuantLib: A Multithreading and CUDA Parallelisation Approach to the Heston-Hull-White Monte Carlo Simulations}\\[0.0em]
+}
+
+\author{Neel Dev Sen}
+\date{November 2026}
+\author{Neel Dev Sen}
+\date{December 2026}
+\usepackage[newfloat]{minted}
+\usemintedstyle{manni}
+
+
+
+\setminted[cpp]{
+	fontsize=\footnotesize,
+	linenos,
+	numbersep=8pt,
+	frame=single,
+	breaklines,
+	breakanywhere,
+	tabsize=4
+}
+
+
+
+\SetupFloatingEnvironment{listing}{
+	name=Listing,
+	within=section
+}
+
+\setminted[python]{
+	fontsize=\small,
+	linenos,
+	numbersep=8pt,
+	frame=single,
+	breaklines,
+	breakanywhere,
+	tabsize=4
+}
+
+\begin{document}
+	
+	\maketitle
+	\clearpage
+	% Start actual document numbering here
+	\section{Deriving the Schemes}
+	\subsection{Heston-Hull-White SDE}
+	The Heston-Hull White Triple SDEs: 
+	\begin{equation*}
+		\begin{aligned}
+			dS_t &= r_t S_t dt + \sqrt{v_t} S_t dW_t^{s} \\
+			dv_t &= \kappa(\theta_v - v_t) dt + \xi \sqrt{v_t} dW_t^{v} \\
+			dr_t &= a(\theta_r (t) - r_t)dt + \nu dW_t ^{r} 
+		\end{aligned}
+	\end{equation*}
+	In the first stochastic differential equation, $dS_t$ is the infinitesimal time of an asset's price $S_t$, $r_t$ is the interest rate, which is stochastic due to the Hull-White SDE, $dt$ is the infinitesimal time step, $v_t$ is the variance of the asset's price at a given time which is also stochastic from the Heston SDE, and $dW_t^s$ is the Brownian motion that the asset's price might experience.
+	The second SDE represents the Heston SDE where $dv_t$ is the infinitesimal time step of the variance of the assets $\kappa$ is the speed of mean reversion of variance, $\theta_v$ represents the long run variance, $\xi$ is the volatility of the volatility and $dW_t^v$ is another Brownian motion that represents the randomness of the variance. Finally the last SDE is the Hull White SDE, where $dr_t$ is infinitesimal time step of the interest rate $r_t$. $a$ is the rate of mean reversion, $\theta_r (t)$ is the long run average function that the interest will revert to in the mean reversion process and finally $\nu$ is the volatility of the interest rate and $dW_t^v$ is the respective Brownian motion. 
+	The next equations will show how these Brownian motions actually relate to eachother.
+	\begin{equation*}
+	\begin{aligned}
+				dW_t^s dW_t^r &= \rho_{rS} dt \\
+	dW_t^s dW_t^v &= \rho_{Sv} dt \\
+	dW_t^r dW_t^v &= \rho_{vr} dt 
+			\end{aligned}
+\end{equation*}
+In the equation above, all of the correlation factors $\rho$ must be between $-1$ and $1$. The factors $\rho_{rS}$ represents the correlation between the interest rate and the asset's price, $\rho{Sv}$ represents the correlation between the asset's price and the variance and finally $\rho_{vr}$ is the correlation between the variance and interest rate. 
+\subsection{Euler-Maruyama Discretisation Scheme}
+The Euler-Maruyama Scheme basically turns these continuous stochastic processes into discrete ones, turning infinitesimal terms like $dt$ into a discrete terms like $\Delta t = \frac{T}{N}$. As you increase the grid resolution $N$ you should be able a higher accuracy discretization scheme and from a calculus perspective  $\lim\limits_{N->\infty}\frac{T}{N} = dt$. The HHW Triple SDE after Euler-Maruyama Discretization is as shown:
+	\begin{equation*}
+	\begin{aligned}
+		S_{t+1} &= S_t + r_t S_t \Delta t + \sqrt{v_t} S_t \Delta  W_t^{s} \\
+		v_{t+1} &= v_t  + \kappa(\theta_v - v_t) \Delta t + \xi \sqrt{v_t}  \Delta  W_t^{v} \\
+		r_{t+1} &= r_t + a(\theta_r (t) - r_t) \Delta t + \nu \Delta  W_t ^{r} 
+	\end{aligned}
+\end{equation*}
+The Wiener functions are generated from the Chowlesky Decomposition. Assuming \\ $Z_s, Z_v, Z_r \overset{\text{i.i.d.}}{\sim} \mathcal{N}(0, 1)$ are the random normal variables meant for each Brownian motion respectively, then generating the Brownian motions $\Delta  W_t^{s} , \Delta  W_t^{v} , \Delta  W_t^{r} $ are as shown. First define constants $a, b, c, d, e, f$ such that
+\begin{equation*}
+	\begin{aligned}
+		a &= 1 \\
+		b &= \rho_{Sv}\\
+		c   &= \sqrt{1- \rho_{Sv}^2}\\
+		d &= \rho_{rS}\\
+		e &= \frac{\rho_{vr} - \rho_{Sv} \rho_{rS}} {\sqrt{1 - \rho_{Sv}^2}} \\
+		f &= \sqrt{1 - \rho_{rS}^2 - (\frac{\rho_{vr} - \rho_{Sv} \rho_{rS}} {\sqrt{1 - \rho_{Sv}^2}})^2 }
+		\end{aligned}
+	\end{equation*}
+	These are derived directly from the correlation matrix, using Chowlesky decomposition, and they are used below to correlate the Brownian motions. 
+\begin{equation*}
+	\begin{aligned}
+	\Delta  W_t^{s} &=  \sqrt{\Delta t} (a Z_s)\\
+	\Delta  W_t^{v} &= \sqrt{\Delta t} (b Z_s + c Z_v) \\
+	\Delta  W_t^{r}  &= \sqrt{\Delta t}(dZ_s + eZ_v + fZ_r)
+\end{aligned}
+\end{equation*}
+\subsection{Full Truncation Euler}
+The problem with the Euler-Maruyama scheme, is that variance can be negative, meaning that $\sqrt{v_t}$ would be undefined. The Full Truncation Euler basically avoids that by ensuring that $v_t$ is greater than or equal to 0, by taking \\ $v_t^+ = \max{(0, v_t)}$. The updated scheme is: 
+	\begin{equation*}
+	\begin{aligned}
+		S_{t+1} &= S_t + r_t S_t \Delta t + \sqrt{v_t^+} S_t \Delta  W_t^{s} \\
+		v_{t+1} &= v_t^+  + \kappa(\theta_v - v_t^+) \Delta t + \xi \sqrt{v_t^+}  \Delta  W_t^{v} \\
+		r_{t+1} &= r_t + a(\theta_r (t) - r_t) \Delta t + \nu \Delta  W_t ^{r} 
+	\end{aligned}
+\end{equation*}
+The only SDEs that actually changed was the Geometric Brownian Motion SDE (SDE 1) and the Heston SDE. This will now ensure that our paths will exist for the entirety of the asset's duration. This is the scheme that QuantLib uses for their Heston-Hull-White implementation. Time to go a bit futher!
+\subsection{Milstein's Scheme}
+Milstein's model adds more correction terms for the GBM SDE and the Heston SDE to account for the diffusion effect that the EM Scheme has. Let $\Delta Y_t^s, \Delta Y_t^v$ be the correction terms for the GBM SDE and Heston SDE Repsectively. $\Delta Y_t^s, \Delta Y_t^v$ are equal to:
+	\begin{equation*}
+	\begin{aligned}
+		\Delta Y_t^s &= \frac{\Delta t}{2}S_t v_t^+ (Z_s^2 - 1)  \\
+		 \Delta Y_t^v &= \frac{\Delta t}{4} \xi^2 (Z_v^2-1) 
+	\end{aligned}
+\end{equation*}
+These values are accounted in the HHW SDEs as shown below: 
+	\begin{equation*}
+	\begin{aligned}
+		S_{t+1} &= S_t + r_t S_t \Delta t + \sqrt{v_t^+} S_t \Delta  W_t^{s} + \Delta Y_t^s \\
+		v_{t+1} &= v_t^+ + \kappa(\theta_v - v_t^+) \Delta t + \xi \sqrt{v_t^+}  \Delta  W_t^{v} + \Delta Y_t^v\\
+		r_{t+1} &= r_t + a(\theta_r (t) - r_t) \Delta t + \nu \Delta  W_t ^{r} 
+	\end{aligned}
+\end{equation*}
+This is the model I will be using for the rest of this paper and is what I will compare QuantLib's scheme to on convergence
+\subsection{Calculating Option Values}
+Now after iterating through the stochastic differential equation $N$ times, we would have achieved our terminal price $S_T$. The call option measures the call option succeeds when the final asset price is greater than a strike price $K$ while the opposite is true for a put option. The equations that show the payoffs both options have is:
+	\begin{equation*}
+	\begin{aligned}
+		\Phi_{Call}&= \max{(S_T - K, 0)} \\
+		\Phi_{Put} &= \max{(K - S_T, 0)}
+	\end{aligned}
+\end{equation*}
+Now this is the value of payoffs at time $T$, but the argument towards not purchasing an option is that investing it into a normal treasury fund would discount over time. This is where we need to account for the discount factor when actually pricing our option. Since the interest rate $r_t$ is stochastic, we must take an integral of the interest through time for each simulation. The call and put values take in to account all the values of the discounted payoff and averages them which is represented below:
+\begin{equation*}
+	\begin{aligned}
+		C &=  \mathbb{E}[e^{-\int_{0}^{T} r_t dt} \max{(S_T - K, 0)}]\\
+			P &=  \mathbb{E}[e^{-\int_{0}^{T} r_t dt}\max{(K - S_T, 0)}]
+		\end{aligned}
+	\end{equation*}
+	Now since these are all done in a discretisation scheme, the integral is also discretised which we will use a right Riemann sum for
+\begin{equation*}
+	\begin{aligned}
+		C &=  \mathbb{E}[e^{-\sum_{0}^{N} r_t \Delta t} \max{(S_T - K, 0)}]\\
+		P &=  \mathbb{E}[e^{-\sum_{0}^{N} r_t \Delta t}\max{(K - S_T, 0)}]
+	\end{aligned}
+\end{equation*}
+\subsection{Antithetic Variates}
+Since we use a Monte Carlo simulation, we generate random variables each iteration like we do with $Z_s, Z_v, Z_r$. A variance reduction strategy is a technique that is used in order to decrease the range of results each simulation may bring. Antithetic variates is one of these strategies which means for each path that generates random variables $Z_s, Z_v, Z_r$, another path uses the random variables  $-Z_s, -Z_v, -Z_r$ in their calculation. QuantLib also uses this.
+\section{Mutlithreading and the CPU}
+\section{CUDA and the GPU}
+\section{CPU-GPU Tradeoffs and Optimal Allocation}
+\section{Results}
+
+\end{document}

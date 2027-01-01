@@ -139,7 +139,7 @@ Options hhw_monte_carlo()
         return option / static_cast<double>(M);
     }
 
-    else if constexpr (V == Antithetic && M % 2 == 0)
+    else if constexpr (V == Antithetic)
     {
         std::normal_distribution W1 {0.0, 1.0};
         std::normal_distribution W2 {0.0, 1.0};
@@ -205,83 +205,10 @@ Options hhw_monte_carlo()
             option.put += df1 * std::max(data.K - S_t1, 0.0);
             option.put += df2 * std::max(data.K - S_t2, 0.0);
         }
-        
-        return option / static_cast<double>(M);
-    }
 
-    else 
-    {
-        std::normal_distribution W1 {0.0, 1.0};
-        std::normal_distribution W2 {0.0, 1.0};
-        std::normal_distribution W3 {0.0, 1.0};
-        
-        
-
-        for (int i {0}; i < M-1; i += 2)
+        if constexpr(M % 2 == 1)
         {
-            double S_t1 {data.S};
-            double S_t2 {data.S};
-            double v_t1 {data.v};
-            double v_t2 {data.v};
-            double r_t1 {data.r0};
-            double r_t2 {data.r0};
-            double I1 {};
-            double I2 {};
-            double t {};
-
-            for (int j{0}; j < N; ++j)
-            {
-                double Z1 {W1(mt)};
-                double Z2 {W2(mt)};
-                double Z3 {W3(mt)};
-
-                double Zs {K1 * Z1 * sqrt_dt};
-                double Zv {(K2 * Z1 + K3 * Z2) * sqrt_dt};
-                double Zr {(K4 * Z1 + K5 * Z2 + K6 * Z3) * sqrt_dt};
-                if constexpr(H == Naive)
-                {
-                    S_t1 += (r_t1 - data.q) * S_t1 * dt + std::sqrt(v_t1) * S_t1 * Zs;
-                    S_t2 += (r_t2 - data.q) * S_t2 * dt - std::sqrt(v_t2) * S_t2 * Zs;
-
-                    v_t1 += data.kap * (data.th_v - v_t1) * dt + data.xi * std::sqrt(v_t1) * Zv;
-                    v_t2 += data.kap * (data.th_v - v_t2) * dt - data.xi * std::sqrt(v_t2) * Zv;
-                }
-                else if constexpr(H == FTE)
-                {
-                    S_t1 += (r_t1 - data.q) * S_t1 * dt + std::sqrt(std::max(v_t1, 0.0)) * S_t1 * Zs;
-                    S_t2 += (r_t2 - data.q) * S_t2 * dt - std::sqrt(std::max(v_t2, 0.0)) * S_t2 * Zs;
-
-                    v_t1 += data.kap * (data.th_v - std::max(v_t1, 0.0)) * dt + data.xi * std::sqrt(std::max(v_t1, 0.0)) * Zv;
-                    v_t2 += data.kap * (data.th_v - std::max(v_t2, 0.0)) * dt - data.xi * std::sqrt(std::max(v_t2, 0.0)) * Zv;
-                }
-                else
-                {
-                    S_t1 += (r_t1 - data.q) * S_t1 * dt + std::sqrt(std::max(v_t1, 0.0)) * S_t1 * Zs + 0.5 * S_t1 * std::max(v_t1, 0.0) * (Zs * Zs - dt);
-                    S_t2 += (r_t2 - data.q) * S_t2 * dt - std::sqrt(std::max(v_t2, 0.0)) * S_t2 * Zs + 0.5 * S_t2 * std::max(v_t2, 0.0) * (Zs * Zs - dt);
-                    
-                    v_t1 += data.kap * (data.th_v - std::max(v_t1, 0.0)) * dt + data.xi * std::sqrt(std::max(v_t1, 0.0)) * Zv + K7 * (Zv * Zv - dt);
-                    v_t2 += data.kap * (data.th_v - std::max(v_t2, 0.0)) * dt - data.xi * std::sqrt(std::max(v_t2, 0.0)) * Zv + K7 * (Zv * Zv - dt);
-                }
-                
-                r_t1 += data.a * (data.th_r(t) - r_t1) * dt + data.nu * Zr; 
-                r_t2 += data.a * (data.th_r(t) - r_t2) * dt - data.nu * Zr; 
-                I1 += r_t1 * dt;
-                I2 += r_t2 * dt;
-                t += dt;
-
-            }
-
-            const double df1 {std::exp(-I1)};
-            const double df2 {std::exp(-I2)};
-
-            option.call += df1 * std::max(S_t1 - data.K, 0.0);
-            option.call += df2 * std::max(S_t2 - data.K, 0.0);
-            option.put += df1 * std::max(data.K - S_t1, 0.0);
-            option.put += df2 * std::max(data.K - S_t2, 0.0);
-        }
-            // final branch
-
-        double S_t {data.S};
+            double S_t {data.S};
         double v_t {data.v};
         double r_t {data.r0};
         double I {};
@@ -324,10 +251,10 @@ Options hhw_monte_carlo()
 
             option.call += df * std::max(S_t - data.K, 0.0);
             option.put += df * std::max(data.K - S_t, 0.0);
-         
         }
-
+        
         return option / static_cast<double>(M);
+    }
 }
 
 

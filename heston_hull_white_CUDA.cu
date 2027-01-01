@@ -81,6 +81,14 @@ __device__ double2 operator*(const double m, const double2& v)
     return result;
 }
 
+__device__ double2 operator*(const double2& v, const double m)
+{
+    double2 result {};
+    result.x = v.x * m;
+    result.y = v.y * m;
+    return result;
+}
+
 __device__ double2 operator+(const double2& v1, const double2& v2)
 {
     double2 result {};
@@ -111,7 +119,6 @@ __device__ double operator+=(double& lhs, const double2& rhs)
     lhs += rhs.y;
 }
 
-double operator<==> 
 template<const int M, const int N, const HHWParameters& data, const VarianceReduction V=None, const HestonScheme H=FTE>
 __global__ void hhw_monte_carlo_CUDA(double* call, double* put)
 {
@@ -180,33 +187,33 @@ __global__ void hhw_monte_carlo_CUDA(double* call, double* put)
         return option / static_cast<double>(M);
     }
 
-    else if constexpr (V == Antithetic && M % 2 == 0)
+    else if constexpr (V == Antithetic)
     {
-        double2 Z1 {curand_normal2_double(&state);};
-        double2 Z2 {curand_normal2_double(&state);};
-        double2 Z3 {curand_normal2_double(&state);};
-
-        for (int i {0}; i < M; i += 2)
+        for (int i {0}; i < M; i += 4)
         {
-            double S_t1 {data.S};
-            double S_t2 {data.S};
-            double v_t1 {data.v};
-            double v_t2 {data.v};
-            double r_t1 {data.r0};
-            double r_t2 {data.r0};
-            double I1 {};
-            double I2 {};
-            double t {};
+            curand_init(1234ULL, i, 0ULL, &state);
+
+
+            double2 S_t1 {data.S, data.S};
+            double2 S_t2 {data.S, data.S};
+            double2 v_t1 {data.v, data.v};
+            double2 v_t2 {data.v, data.v};
+            double2 r_t1 {data.r0, data.r0};
+            double2 r_t2 {data.r0, data.r0};
+
+            double2 I1 {};
+            double2 I2 {};
+            double2 t {};
 
             for (int j{0}; j < N; ++j)
             {
-                double Z1 {W1(mt)};
-                double Z2 {W2(mt)};
-                double Z3 {W3(mt)};
+                double2 Z1 {curand_normal2_double(&state);};
+                double2 Z2 {curand_normal2_double(&state);};
+                double2 Z3 {curand_normal2_double(&state);};
 
-                double Zs {K1 * Z1 * sqrt_dt};
-                double Zv {(K2 * Z1 + K3 * Z2) * sqrt_dt};
-                double Zr {(K4 * Z1 + K5 * Z2 + K6 * Z3) * sqrt_dt};
+                double2 Zs {K1 * Z1 * sqrt_dt};
+                double2 Zv {(K2 * Z1 + K3 * Z2) * sqrt_dt};
+                double2 Zr {(K4 * Z1 + K5 * Z2 + K6 * Z3) * sqrt_dt};
                 if constexpr(H == Naive)
                 {
                     S_t1 += (r_t1 - data.q) * S_t1 * dt + sqrt(v_t1) * S_t1  * Zs;
@@ -239,139 +246,135 @@ __global__ void hhw_monte_carlo_CUDA(double* call, double* put)
                 t += dt;
             }
 
-            const double df1 {exp(-I1)};
-            const double df2 {exp(-I2)};
+            const double2 df1 {exp(-I1.x), exp(-I1.y)};
+            const double2 df2 {exp(-I2.x), exp(-I2.y)};
 
             option.call += df1 * fmax(S_t1 - data.K, 0.0);
             option.call += df2 * fmax(S_t2 - data.K, 0.0);
             option.put += df1 * fmax(data.K - S_t1, 0.0);
             option.put += df2 * fmax(data.K - S_t2, 0.0);
         }
-        
-        return option / static_cast<double>(M);
-    }
 
-    else 
-    {
-        std::normal_distribution W1 {0.0, 1.0};
-        std::normal_distribution W2 {0.0, 1.0};
-        std::normal_distribution W3 {0.0, 1.0};
-        
-        
-
-        for (int i {0}; i < M-1; i += 2)
+        if constexpr (M % 4 == 1 || M % 4 == 3)
         {
-            double S_t1 {data.S};
-            double S_t2 {data.S};
-            double v_t1 {data.v};
-            double v_t2 {data.v};
-            double r_t1 {data.r0};
-            double r_t2 {data.r0};
-            double I1 {};
-            double I2 {};
+            double S_t {data.S};
+            double v_t {data.v};
+            double r_t {data.r0};
+            double I {};
             double t {};
+
+
+            curand_init(1234ULL, 2 * M, 0ULL, &state);
 
             for (int j{0}; j < N; ++j)
             {
-                double Z1 {W1(mt)};
-                double Z2 {W2(mt)};
-                double Z3 {W3(mt)};
+                double Z1 {curand_normal_double(&state)};
+                double Z2 {curand_normal_double(&state)};
+                double Z3 {curand_normal_double(&state)};
 
                 double Zs {K1 * Z1 * sqrt_dt};
                 double Zv {(K2 * Z1 + K3 * Z2) * sqrt_dt};
                 double Zr {(K4 * Z1 + K5 * Z2 + K6 * Z3) * sqrt_dt};
+
                 if constexpr(H == Naive)
                 {
-                    S_t1 += (r_t1 - data.q) * S_t1 * dt + sqrt(v_t1) * S_t1 * Zs;
-                    S_t2 += (r_t2 - data.q) * S_t2 * dt - sqrt(v_t2) * S_t2 * Zs;
-
-                    v_t1 += data.kap * (data.th_v - v_t1) * dt + data.xi * sqrt(v_t1) * Zv;
-                    v_t2 += data.kap * (data.th_v - v_t2) * dt - data.xi * sqrt(v_t2) * Zv;
+                    S_t += (r_t - data.q) * S_t * dt + sqrt(v_t) * S_t * Zs;
+                    v_t += data.kap * (data.th_v - v_t) * dt + data.xi * sqrt(v_t) * Zv;
                 }
                 else if constexpr(H == FTE)
                 {
-                    S_t1 += (r_t1 - data.q) * S_t1 * dt + sqrt(fmax(v_t1, 0.0)) * S_t1 * Zs;
-                    S_t2 += (r_t2 - data.q) * S_t2 * dt - sqrt(fmax(v_t2, 0.0)) * S_t2 * Zs;
-
-                    v_t1 += data.kap * (data.th_v - fmax(v_t1, 0.0)) * dt + data.xi * sqrt(fmax(v_t1, 0.0)) * Zv;
-                    v_t2 += data.kap * (data.th_v - fmax(v_t2, 0.0)) * dt - data.xi * sqrt(fmax(v_t2, 0.0)) * Zv;
+                    S_t += (r_t - data.q) * S_t * dt + sqrt(fmax(v_t, 0.0)) * S_t * Zs;
+                    v_t += data.kap * (data.th_v - fmax(v_t, 0.0)) * dt + data.xi * sqrt(fmax(v_t, 0.0)) * Zv;
                 }
                 else
                 {
-                    S_t1 += (r_t1 - data.q) * S_t1 * dt + sqrt(fmax(v_t1, 0.0)) * S_t1 * Zs + 0.5 * S_t1 * fmax(v_t1, 0.0) * (Zs * Zs - dt);
-                    S_t2 += (r_t2 - data.q) * S_t2 * dt - sqrt(fmax(v_t2, 0.0)) * S_t2 * Zs + 0.5 * S_t2 * fmax(v_t2, 0.0) * (Zs * Zs - dt);
-                    
-                    v_t1 += data.kap * (data.th_v - fmax(v_t1, 0.0)) * dt + data.xi * sqrt(fmax(v_t1, 0.0)) * Zv + K7 * (Zv * Zv - dt);
-                    v_t2 += data.kap * (data.th_v - fmax(v_t2, 0.0)) * dt - data.xi * sqrt(fmax(v_t2, 0.0)) * Zv + K7 * (Zv * Zv - dt);
+                    S_t += (r_t - data.q) * S_t * dt + sqrt(fmax(v_t, 0.0)) * S_t * Zs + 0.5 * S_t * fmax(v_t, 0.0) * (Zs * Zs - dt);                    
+                    v_t += data.kap * (data.th_v - fmax(v_t, 0.0)) * dt + data.xi * sqrt(fmax(v_t, 0.0)) * Zv + K7 * (Zv * Zv - dt);
+                }      
+                    r_t += data.a * (data.th_r(t) - r_t) * dt + data.nu * Zr; 
+                    I += r_t * dt;
+                    t += dt;
                 }
-                
-                r_t1 += data.a * (data.th_r(t) - r_t1) * dt + data.nu * Zr; 
-                r_t2 += data.a * (data.th_r(t) - r_t2) * dt - data.nu * Zr; 
-                I1 += r_t1 * dt;
-                I2 += r_t2 * dt;
-                t += dt;
-
-            }
-
-            const double df1 {exp(-I1)};
-            const double df2 {exp(-I2)};
-
-            option.call += df1 * fmax(S_t1 - data.K, 0.0);
-            option.call += df2 * fmax(S_t2 - data.K, 0.0);
-            option.put += df1 * fmax(data.K - S_t1, 0.0);
-            option.put += df2 * fmax(data.K - S_t2, 0.0);
-        }
-            // final branch
-
-        double S_t {data.S};
-        double v_t {data.v};
-        double r_t {data.r0};
-        double I {};
-        double t {};
-
-
-        for (int j{0}; j < N; ++j)
-        {
-            double Z1 {W1(mt)};
-            double Z2 {W2(mt)};
-            double Z3 {W3(mt)};
-
-            double Zs {K1 * Z1 * sqrt_dt};
-            double Zv {(K2 * Z1 + K3 * Z2) * sqrt_dt};
-            double Zr {(K4 * Z1 + K5 * Z2 + K6 * Z3) * sqrt_dt};
-
-            if constexpr(H == Naive)
-            {
-                S_t += (r_t - data.q) * S_t * dt + sqrt(v_t) * S_t * Zs;
-                v_t += data.kap * (data.th_v - v_t) * dt + data.xi * sqrt(v_t) * Zv;
-            }
-            else if constexpr(H == FTE)
-            {
-                S_t += (r_t - data.q) * S_t * dt + sqrt(fmax(v_t, 0.0)) * S_t * Zs;
-                v_t += data.kap * (data.th_v - fmax(v_t, 0.0)) * dt + data.xi * sqrt(fmax(v_t, 0.0)) * Zv;
-            }
-            else
-            {
-                S_t += (r_t - data.q) * S_t * dt + sqrt(fmax(v_t, 0.0)) * S_t * Zs + 0.5 * S_t * fmax(v_t, 0.0) * (Zs * Zs - dt);                    
-                v_t += data.kap * (data.th_v - fmax(v_t, 0.0)) * dt + data.xi * sqrt(fmax(v_t, 0.0)) * Zv + K7 * (Zv * Zv - dt);
-            }
-                    
-                r_t += data.a * (data.th_r(t) - r_t) * dt + data.nu * Zr; 
-                I += r_t * dt;
-              
-                t += dt;
-            }
 
             const double df {exp(-I)};
 
             option.call += df * fmax(S_t - data.K, 0.0);
             option.put += df * fmax(data.K - S_t, 0.0);
-         
         }
 
-        return option / static_cast<double>(M);
-}
+        if constexpr (M % 4 == 2 || M % 4 == 3)
+        {
+            curand_init(1234ULL, M, 0ULL, &state);
 
+            double S_t1 {data.S};
+            double v_t1 {data.v};
+            double r_t1 {data.r0};
+            double I1 {};
+
+            double S_t2 {data.S};
+            double v_t2 {data.v};
+            double r_t2 {data.r0};
+            double I2 {};
+
+            double t {};
+
+            for (int j{0}; j < N; ++j)
+            {
+                double Z1 {curand_normal_double(&state);};
+                double Z2 {curand_normal_double(&state);};
+                double Z3 {curand_normal_double(&state);};
+
+                double Zs {K1 * Z1 * sqrt_dt};
+                double Zv {(K2 * Z1 + K3 * Z2) * sqrt_dt};
+                double Zr {(K4 * Z1 + K5 * Z2 + K6 * Z3) * sqrt_dt};
+                
+                double I1 {};
+                double I2 {};
+                double t {};
+
+                if constexpr(H == Naive)
+                {
+                    S_t1 += (r_t1 - data.q) * S_t1 * dt + sqrt(v_t1) * S_t1  * Zs;
+                    S_t2 += (r_t2 - data.q) * S_t2 * dt - sqrt(v_t2) * S_t2 * Zs;
+
+                    v_t1 += data.kap * (data.th_v - v_t1) * dt + data.xi  * sqrt(v_t1) * Zv;
+                    v_t2 += data.kap * (data.th_v - v_t2) * dt - data.xi * sqrt(v_t2) * Zv;
+                }
+                else if constexpr(H == FTE)
+                {
+                    S_t1 += (r_t1 - data.q) * S_t1 * dt + sqrt(fmax(v_t1, 0.0)) * S_t1  * Zs;
+                    S_t2 += (r_t2 - data.q) * S_t2 * dt - sqrt(fmax(v_t2, 0.0)) * S_t2  * Zs;
+
+                    v_t1 += data.kap * (data.th_v - fmax(v_t1, 0.0)) * dt + data.xi  * sqrt(fmax(v_t1, 0.0)) * Zv;
+                    v_t2 += data.kap * (data.th_v - fmax(v_t2, 0.0)) * dt - data.xi  * sqrt(fmax(v_t2, 0.0)) * Zv;
+                }
+                else
+                {
+                    S_t1 += (r_t1 - data.q) * S_t1 * dt + sqrt(fmax(v_t1, 0.0)) * S_t1 * Zs + 0.5 * S_t1 * fmax(v_t1, 0.0)  * (Zs * Zs - dt);
+                    S_t2 += (r_t2 - data.q) * S_t2 * dt - sqrt(fmax(v_t2, 0.0)) * S_t2 * Zs + 0.5 * S_t2 * fmax(v_t2, 0.0) * (Zs * Zs - dt);
+                            
+                    v_t1 += data.kap * (data.th_v - fmax(v_t1, 0.0)) * dt + data.xi * sqrt(fmax(v_t1, 0.0)) * Zv + K7 * (Zv * Zv - dt);
+                    v_t2 += data.kap * (data.th_v - fmax(v_t2, 0.0)) * dt - data.xi * sqrt(fmax(v_t2, 0.0)) * Zv + K7 * (Zv * Zv - dt);
+                }
+                        
+                r_t1 += data.a * (data.th_r(t) - r_t1) * dt + data.nu * Zr; 
+                r_t2 += data.a * (data.th_r(t) - r_t2) * dt - data.nu * Zr; 
+                
+                I1 += r_t1 * dt;
+                I2 += r_t2 * dt;
+                t += dt; 
+            }
+
+            option.call += df * fmax(S_t1 - data.K, 0.0);
+            option.put += df * fmax(data.K - S_t1, 0.0);
+
+            option.call += df * fmax(S_t2 - data.K, 0.0);
+            option.put += df * fmax(data.K - S_t2, 0.0);
+        }
+        
+        return option / static_cast<double>(M);
+    }
+}
 
 int main()
 {
@@ -396,16 +399,24 @@ int main()
 
     constexpr int N {250};
     constexpr int M {1000000};
-    
-    
-    constexpr HHWParameters<theta> data{S,K,T,q,v,kap,th_v,xi,r0,a,nu,p_Sv,p_rS,p_vr};
-    auto option_NN {hhw_monte_carlo<M, N, data, None, Naive>()};
-    auto option_NF {hhw_monte_carlo<M, N, data, None, FTE>()};
-    auto option_NM {hhw_monte_carlo<M, N, data, None, Milstein>()};
-    auto option_AN {hhw_monte_carlo<M, N, data, Antithetic, Naive>()};
-    auto option_AF {hhw_monte_carlo<M, N, data, Antithetic, FTE>()};
-    auto option_AM {hhw_monte_carlo<M, N, data, Antithetic, Milstein>()};
 
+    int threads = 256;
+    int blocks = (N + threads - 1) / threads;
+
+    
+    
+    constexpr HHWParameters<theta> h_data{S,K,T,q,v,kap,th_v,xi,r0,a,nu,p_Sv,p_rS,p_vr};
+    
+    constexpr HHWParameters* data {nullptr};
+
+    double call {};
+    double put {};
+
+    cudaMalloc(reinterpret_cast<void**>(&data), sizeof(HHWParameters));
+    cudamemcpy(data, &h_data, sizeof(HHWParameters), cudaMemcpyHostToDevice);
+
+    hhw_monte_carlo_CUDA<M, N, data, None, Milstein><<<blocks, threads>>>(*call, *put);
+    
     std::cout << "Naive with no Variance Reduction\n";
     std::cout << "Call Price:" << option_NN.call << '\n';
     std::cout << "Put Price:" <<  option_NN.put << '\n';
